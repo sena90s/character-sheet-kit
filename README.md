@@ -1,27 +1,60 @@
-# Character Sheet Kit
+# Silhouette Light Engine
 
-キャラクターの採用画像を、全身の前後左右や表情ごとに揃えるローカルツールです。未選定の枠を確認し、採用画像のコピーと一覧を引き渡し用のZIPにまとめられます。
+[日本語](README.ja.md) · [Changelog](CHANGELOG.md) · [Original Character Sheet Kit](https://github.com/sena90s/character-sheet-kit/tree/archive/character-sheet-kit)
 
-## 使い方
+A local Python compositor for illustrations. Shift a translucent white copy of the silhouette toward the light and a dark copy away from it. A thin rim separates the foreground from both bands. The core uses Pillow and NumPy.
 
-1. リポジトリをダウンロードして展開し、`index.html` を現在の Chrome または Edge で開きます。インストールやAPIキーは不要です。
-2. キャラクター名を入力し、PNG・JPEG・WebPを追加します。「サンプルを試す」で、架空のキャラクター「ミナト」の参照シートと全身4方向を読み込めます。
-3. 各枠で採用するファイルを選び、「採用画像をZIPで保存」を押します。採用画像の合計上限は100 MiBです。
+![Synthetic star on a grid, first unmodified, then lit from the upper right and lower left](examples/comparison.png)
 
-ZIPの `images/` に選んだ元画像のコピーが入ります。`manifest.json` にはキャラクター名、各枠の画像パスと元のファイル名が入り、未選定の枠には `null` が入ります。共有前に、元のファイル名や画像に含まれるメタデータを確認してください。画面の選択内容はページを閉じると消えます。
+The grid stays visible through both bands. The same synthetic foreground appears in all three panels. Opaque foreground pixels stay unchanged. Semi-transparent edges blend with the layers beneath them.
 
-## 別アングルを作る
+## Try it locally
 
-向き、カメラの高さ、画角、構図を組み合わせて指定できます。たとえば「左斜め前45°・ローアングル・全身・右寄せ」を選ぶと、それぞれの条件が生成指示に入ります。採用枠とZIP内のファイル名も組み合わせごとに区別されます。左右はキャラクター本人を基準にします。
+From a checkout with Python 3.12 in a virtual environment, run these commands once. The demo creates three files in `examples/output/`. Use fresh paths for all outputs.
 
-### ChatGPT
+```sh
+python -m pip install .
+python examples/demo.py
+silhouette-light apply examples/output/shape.png --background examples/output/grid.png --out result.png --layers-dir layers
+```
 
-参照画像と構図の設定を選び、「ChatGPT用プロンプトをコピー」を押します。「参照画像を保存」で保存した画像をChatGPTに添付して、指示を貼り付けます。生成画像を保存したら、「この構図の枠を追加」と「画像を追加」を使い、採用画像を選べます。コピー操作による自動送信はありません。
+Open `result.png` or use `layers/transparent.png` over a different background. The layer directory also contains character, outline, bright, dark, shadow and composite PNGs.
 
-## 不具合を報告する
+## Control the light
 
-GitHubのIssuesに、使用したブラウザ、再現手順、期待した結果と実際の結果を記載してください。可能ならアプリ内のサンプル画像で再現してください。
+Angles follow image coordinates. Right is 0°, down is 90° and the default −30° points up and right. Widths and distances scale with canvas width.
 
-## License
+| Layer | Opacity | Geometry |
+| --- | ---: | --- |
+| White outline | 55% | 0.45% wide |
+| Highlight | 60% | 1.2% toward light |
+| Dark band | 50% | 5.2% away from light |
 
-[MIT](LICENSE)
+```sh
+silhouette-light apply examples/output/shape.png --light-angle 150 --outline-variable --outline-dark-side --dark-color auto --save-preset look.json --out alternate.png
+silhouette-light apply --help
+```
+
+Use `--preset look.json` to reuse settings. Variable width emphasizes concavities and narrows tips. The adaptive dark band uses the dominant foreground color, which can itself be light.
+
+## Python
+
+```python
+from silhouette_light import Settings, render
+
+layers = render("examples/output/shape.png", settings=Settings(light_angle=-30))
+with open("foreground.png", "xb") as output:
+    layers["transparent"].save(output, "PNG")
+```
+
+## Masks and limits
+
+Prefer a transparent PNG/WebP or a same-size grayscale `--mask` with white foreground. Explicit masks take priority. Color keys can erase matching clothing or highlights. Backgrounds resize to the foreground canvas.
+
+For a flattened image, optionally install `python -m pip install ".[segment]"` and use `--auto-mask --save-mask mask.png`. The first run downloads model weights through rembg. Check model terms before use. The default is `isnet-anime`. Try `--auto-mask-model isnet-general-use` for photos. Small components are cleaned automatically unless you pass `--no-mask-cleanup`. Fine tips can disappear, existing effects can enter the mask, and groups share one silhouette.
+
+## Development
+
+Run `python -m unittest discover -v`. Core tests use synthetic shapes. The optional real-model test requires the segment extra and `SILHOUETTE_TEST_AUTO_MASK=1`. Report issues with a reproducible synthetic input and your Python and package versions.
+
+[MIT license](LICENSE). The previous browser organizer is preserved in the archive linked above.

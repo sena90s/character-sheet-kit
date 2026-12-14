@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "silhouette-light-engine"
+version = "0.1.0"
+description = "Light-linked bright/dark silhouette bands by compositing"
+requires-python = ">=3.10"
+dependencies = ["Pillow>=10.1", "numpy"]
+
+[project.optional-dependencies]
+# Optional front stage: automatic character-mask extraction from
+# composited images (silhouette_light.segment / CLI --auto-mask).
+# The core engine never imports this.
+segment = ["rembg[cpu]"]
+
+[project.scripts]
+silhouette-light = "silhouette_light.cli:main"
+
+[tool.setuptools]
+packages = ["silhouette_light"]

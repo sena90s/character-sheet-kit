@@ -1,0 +1,131 @@
+# silhouette-light-engine
+
+光源連動型・増光帯／減光帯エンジン。キャラクター本体を再生成・再描画せず、
+人物マスクから作った半透明シルエットを平行移動して合成することで、
+毎回安定した輪郭演出を付けるための画像処理エンジンです。
+
+![元画像と光源方向の比較](examples/comparison.png)
+
+Python 3.12推奨。リポジトリ直下で以下を実行します。見本の再生成には空の examples/output を使ってください。
+
+```bash
+python -m pip install .
+python examples/demo.py
+silhouette-light apply examples/output/shape.png --background examples/output/grid.png --out result.png
+```
+
+## できること
+
+3種類の輪郭装飾を、背景の質感が透ける半透明レイヤーとして合成します。
+
+| 装飾 | 色 | 標準不透明度 | 配置 |
+|---|---|---|---|
+| 白フチ | #FFFFFF | 55%（幅は画像幅の0.45%） | 人物の外部輪郭全周 |
+| 増光帯 | #FFFFFF | 60%（移動量は画像幅の1.2%） | シルエットを光源方向へ平行移動し背面へ |
+| 減光帯 | #000000 | 50%（移動量は画像幅の5.2%） | シルエットを投影影方向へ平行移動し背面へ |
+
+光源は既定で右上（-30°）。不透明度は0～1です。プリセットは presets/ にあります。
+
+レイヤー順序（上から）: キャラクター本体 → 白フチ → 増光帯 → 減光帯 →
+床への投影影（任意）→ 背景画像。増光帯と減光帯の重なりは
+`normal`（合成順どおり）/ `dark-on-top` / `bright-only` / `dark-only`
+から選べます。ぼかしは原則なしで、各帯に個別指定できます。
+
+## 入力
+
+- 背景透過PNG / WebP（キー色未指定時はアルファを使用）
+- 人物マスク画像（`--mask`、最優先）
+- 白背景・クロマキー背景（`--key white` / `--key '#00ff00'`）
+- 独立した背景画像（`--background`、サイズが違えばリサイズ）
+
+合成済み画像（透過もマスクも無い画像）は、そのままでは画像全体が
+人物として扱われ、帯が枠の外に隠れて効きません。任意依存の前段
+`--auto-mask` を付けると、rembg の `isnet-anime` モデル（アニメ・
+イラスト人物向け）で人物マスクを自動抽出してから合成します。
+`--background` を省略した場合は元画像自体が背景になります。
+
+```bash
+pip install "rembg[cpu]"   # 任意依存。コアは Pillow + NumPy のみ
+python3 -m silhouette_light.cli apply composited.png \
+  --auto-mask --save-mask mask.png --out output.png
+```
+
+- モデル重み（約170MB）は同梱されず、初回実行時に rembg が
+  ユーザーキャッシュへダウンロードします。
+- 依存が無い環境で `--auto-mask` を付けると、インストール方法を
+  示すエラーで終了します（コア機能には影響しません）。
+- 標準措置として、抽出マスクの小さい誤判定の塊（画像の0.1%未満かつ
+  最大の塊の2%未満。山や看板の一部など）は自動で除去します。最大の
+  塊と、離れた別の人物のような大きい塊は残ります。生のマスクが
+  要る場合は `--no-mask-cleanup` を付けます。
+- アニメ人物以外（メカ・実写・3DCG等）は `--auto-mask-model
+  isnet-general-use` が向きます。
+- 抽出品質はモデル次第です。細い髪束・鎖・持ち物・人物に似た色の
+  背景は欠けたり取り込まれたりします。`--save-mask` でマスクを
+  目視確認してから使うのが安全です。確実さが要る場合は従来どおり
+  透過素材か明示マスク（`--mask`、最優先）を推奨します。
+- 複数人は一つのマスクになります。既存の帯が取り込まれる場合もあります。
+
+## 使い方（CLI）
+
+依存は Pillow と NumPy のみ。インストールしなくても、リポジトリ直下で
+`python3 -m silhouette_light.cli` として実行できます。
+
+```bash
+python3 -m silhouette_light.cli apply character.png \
+  --background background.png \
+  --light-angle -45 \
+  --out output.png \
+  --layers-dir layers/
+```
+
+- `--light-angle`: 光源へ向かう方向（度、画像座標系）。`-45` は右上光源で、
+  増光帯は右上、減光帯は左下へ動きます。`0`=右、`90`=下、`180`=左。
+- `--bright-xy 12,-8` / `--dark-xy=-18,12`: ピクセル単位の個別オフセット。
+- `--bright-offset-ratio` / `--dark-offset-ratio`: 画像幅に対する割合。
+  減光帯は 0.03〜0.04 程度も試せます。
+- `--outline-opacity` / `--bright-opacity` / `--dark-opacity`: 0〜1。
+- `--dark-color`: 減光帯の色。既定は黒 `#000000`。`#rrggbb` で指定色、
+  `auto` でキャラ全体で最も多く占める色を抽出してそのまま使います
+  。
+- `--no-outline` / `--no-bright` / `--no-dark`: 各装飾のOFF。
+- `--outline-variable`: 白フチの幅を曲率で強弱させます。凹んだ所は
+  最大+60%太く、凸の先端は最大-40%細くなります。
+- `--outline-dark-side`: 黒帯側の白フチを強くします。
+  `--outline-variable` と併用すると曲率＋黒帯側の両方になります。
+- `--shadow`: 柔らかい床影シルエットを有効化。
+- `--preset presets/default.json`: プリセット読込。
+  `--save-preset out.json` で実効設定を保存できます。
+
+出力は背景合成済みPNGです。`--layers-dir` を付けると
+`character / outline / bright / dark / shadow / transparent / composite`
+の各レイヤーPNGも書き出します（`transparent` は透過PNG出力として使えます）。
+
+## 使い方（Python）
+
+このフォルダを置き、CLI か Python モジュールとして直接呼びます。
+常駐APIには依存しません。
+
+```python
+from silhouette_light import Settings, render
+
+layers = render("character.png", background="background.png",
+                settings=Settings(light_angle=-45))
+layers["composite"].save("output.png")
+```
+
+## テスト
+
+```bash
+python3 -m unittest discover -v
+```
+
+合成図形のみで、方向連動・質感透過・本体画素不変・マスク優先・
+キーカラー・重なり処理・高解像度・CLI・プリセット往復を検証します。
+
+## 注意
+
+CLIの出力には未使用のパスを指定します。人物レイヤーのRGBを保ち、透過部分は背面と合成します。
+明示マスクは白が人物、黒が背景の濃淡画像です。キー色抽出では白い衣装なども抜けるため、マスクを推奨します。
+
+[旧版のブラウザツール](https://github.com/sena90s/character-sheet-kit/tree/archive/character-sheet-kit) · [MIT](LICENSE)

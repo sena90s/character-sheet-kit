@@ -1,0 +1,22 @@
+{
+  "light_angle": -30.0,
+  "outline_enabled": true,
+  "outline_opacity": 0.55,
+  "outline_width_ratio": 0.0045,
+  "outline_blur": 0.0,
+  "bright_enabled": true,
+  "bright_opacity": 0.6,
+  "bright_offset_ratio": 0.012,
+  "bright_xy": null,
+  "bright_blur": 0.0,
+  "dark_enabled": true,
+  "dark_opacity": 0.5,
+  "dark_offset_ratio": 0.052,
+  "dark_xy": null,
+  "dark_blur": 0.0,
+  "shadow_enabled": false,
+  "shadow_opacity": 0.18,
+  "shadow_blur": 6.0,
+  "overlap": "normal",
+  "key_tolerance": 24
+}

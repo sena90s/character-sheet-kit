@@ -7,7 +7,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from . import Settings, load_preset, render, save_preset
+from . import Settings, __version__, load_preset, render, save_preset
 
 
 def _xy(text: str) -> tuple[int, int]:
@@ -19,6 +19,8 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="silhouette-light",
                                 description="Light-linked bright/dark "
                                             "silhouette bands by compositing")
+    p.add_argument("--version", action="version",
+                   version=f"%(prog)s {__version__}")
     sub = p.add_subparsers(dest="command", required=True)
     a = sub.add_parser("apply", help="apply decoration to a character image")
     a.add_argument("character", help="character image (transparent PNG/WebP, "

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 · 2026-12-14
 
 - Added JPEG output for the CLI composite, including WebP input with silhouette bands.
 

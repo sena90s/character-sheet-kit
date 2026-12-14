@@ -18,7 +18,7 @@ from PIL import Image, ImageColor, ImageFilter
 
 __all__ = ["Settings", "render", "load_preset", "save_preset",
            "dominant_color"]
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 OVERLAP_MODES = ("normal", "dark-on-top", "bright-only", "dark-only")
 
 @dataclass

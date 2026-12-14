@@ -93,6 +93,16 @@ function viewSlot({ angle, framing, elevation, composition }) {
   return { id: id.join("-"), label: labels.join("・") };
 }
 
+// Only adopted assets for full-body, eye-level, centered views count.
+function standardViewCoverage(slotCards = cards) {
+  const standardSlots = Object.keys(cameraChoices.angle).map(angle => viewSlot({
+    angle, framing: "full", elevation: "level", composition: "center",
+  }));
+  const adoptedIds = new Set(slotCards.filter(selectedAsset).map(card => card.id));
+  const missing = standardSlots.filter(({ id }) => !adoptedIds.has(id));
+  return { total: standardSlots.length, selected: standardSlots.length - missing.length, missing };
+}
+
 function ensureAngleSlot(settings) {
   const { id, label } = viewSlot(settings);
   if (!cards.some(card => card.id === id)) {

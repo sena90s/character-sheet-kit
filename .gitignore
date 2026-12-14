@@ -21,6 +21,7 @@ models/
 *.jpeg
 *.webp
 !examples/comparison.png
+!examples/illustration-comparison.jpg
 layers/
 output/
 private/

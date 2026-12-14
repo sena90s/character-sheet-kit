@@ -4,11 +4,17 @@
 
 A local Python compositor for illustrations. Shift a translucent white copy of the silhouette toward the light and a dark copy away from it. A thin rim separates the foreground from both bands. The core uses Pillow and NumPy.
 
+## Illustration comparison
+
+![The same illustration shown as the original, with a 70% dark band, with a 100% dark band, and with a glowing white outline](examples/illustration-comparison.jpg)
+
+The three processed panels use the same foreground mask and upper-right light angle (−30°). The 70% black band lets the room texture show through. At 100% opacity, the solid part of the band covers the background. The glow panel keeps a 30% black band and combines two outline renders: a thin, sharp white rim over a wider, blurred rim.
+
+## Try it locally
+
 ![Synthetic star on a grid, first unmodified, then lit from the upper right and lower left](examples/comparison.png)
 
 The grid stays visible through both bands. The same synthetic foreground appears in all three panels. Opaque foreground pixels stay unchanged. Semi-transparent edges blend with the layers beneath them.
-
-## Try it locally
 
 From a checkout with Python 3.12 in a virtual environment, run these commands once. The demo creates three files in `examples/output/`. Use fresh paths for all outputs.
 

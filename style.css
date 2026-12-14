@@ -44,7 +44,5 @@ button:disabled { opacity: .55; cursor: default; }
 .generation-fields select, .generation-fields input { display: block; width: 100%; margin: .2rem 0 0; }
 .reference-preview { max-width: 100%; max-height: 11rem; border-radius: .35rem; margin-bottom: .65rem; }
 textarea { display: block; width: 100%; margin: .25rem 0 .75rem; padding: .65rem; border: 1px solid #65786c; border-radius: .45rem; background: #fffef8; color: inherit; font: inherit; resize: vertical; }
-details { margin-top: .85rem; }
-summary { cursor: pointer; font-weight: 650; }
 .button-link { border: 1px solid #65786c; border-radius: .45rem; padding: .55rem .8rem; color: inherit; font-weight: 650; text-decoration: none; }
 .button-link:hover { background: #e3ebe0; }

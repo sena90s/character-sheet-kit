@@ -37,14 +37,9 @@ const cameraChoices = {
   },
 };
 const generation = Object.fromEntries([
-  ...Object.keys(cameraChoices), "prompt", "copy-prompt", "generation-status", "workflow",
-  "image-node", "text-node", "comfy-send", "comfy-check", "comfy-hint",
+  ...Object.keys(cameraChoices), "prompt", "copy-prompt", "generation-status",
   "save-reference", "add-angle-slot",
 ].map(id => [id, document.getElementById(id)]));
-const localServer = location.origin === "http://127.0.0.1:8765";
-let currentJob = null;
-let sending = false;
-let submissionUnknown = false;
 
 for (const [field, choices] of Object.entries(cameraChoices)) {
   for (const [id, [label]] of Object.entries(choices)) {
@@ -81,9 +76,6 @@ function updateInstruction() {
     "構図 — " + instruction("composition", composition) + "。",
     "顔立ち、髪型、衣装、配色、体格を参照に揃えてください。指定した画角に入る部分だけを描き、無地の背景にしてください。",
   ].join("\n");
-  generation["comfy-send"].disabled = !localServer || !reference || sending ||
-    submissionUnknown || currentJob !== null || !generation.workflow.files.length;
-  generation["comfy-check"].disabled = !currentJob || sending;
 }
 
 function viewSlot({ angle, framing, elevation, composition }) {
@@ -116,7 +108,7 @@ generation["add-angle-slot"].addEventListener("click", () => {
     "「" + cards.find(card => card.id === id).label + "」を採用画像欄で選べます。";
 });
 
-for (const field of [app.reference, generation.workflow, ...Object.keys(cameraChoices).map(id => generation[id])]) {
+for (const field of [app.reference, ...Object.keys(cameraChoices).map(id => generation[id])]) {
   field.addEventListener("change", updateInstruction);
 }
 
@@ -131,103 +123,4 @@ generation["copy-prompt"].addEventListener("click", async () => {
   }
 });
 
-function dataUrl(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-}
-
-generation["comfy-send"].addEventListener("click", async () => {
-  const asset = assets[Number(app.reference.value)];
-  const workflow = generation.workflow.files[0];
-  const imageNode = generation["image-node"].value.trim();
-  const textNode = generation["text-node"].value.trim();
-  const target = {
-    ...cameraSettings(),
-    prompt: generation.prompt.value,
-  };
-  const status = generation["generation-status"];
-  if (!asset || !workflow || !/^\d+$/.test(imageNode) || !/^\d+$/.test(textNode) ||
-      asset.file.size > 16 * 1024 * 1024 || workflow.size > 1024 * 1024) {
-    status.textContent = "参照画像（16 MiB以下）、API形式JSON（1 MiB以下）、2つのノードIDを確認してください。";
-    return;
-  }
-  sending = true;
-  updateInstruction();
-  try {
-    let graph;
-    try { graph = JSON.parse(await workflow.text()); } catch {
-      status.textContent = "ワークフローJSONを読み取れませんでした。";
-      return;
-    }
-    const reference = await dataUrl(asset.file);
-    submissionUnknown = true;
-    const response = await fetch("/api/comfy/jobs", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ graph, imageNode, textNode, prompt: target.prompt, reference, extension: asset.extension }),
-    });
-    const body = await response.json();
-    if (!response.ok) {
-      submissionUnknown = response.status >= 500 && body.error !== "unreachable";
-      status.textContent = submissionUnknown
-        ? "送信結果が不明です。ComfyUIのキューを確認してください。"
-        : body.error === "unreachable" ? "ローカルのComfyUIに接続できませんでした。"
-        : "ComfyUIのワークフロー、参照画像、ノードIDを確認してください。";
-      return;
-    }
-    currentJob = { ...target, id: body.id };
-    submissionUnknown = false;
-    status.textContent = "ComfyUIのキューに登録しました。「結果を確認」で候補を取り込めます。";
-  } catch {
-    status.textContent = submissionUnknown
-      ? "送信結果が不明です。ComfyUIのキューを確認してください。"
-      : "参照画像を読み取れませんでした。";
-  } finally {
-    sending = false;
-    updateInstruction();
-  }
-});
-
-generation["comfy-check"].addEventListener("click", async () => {
-  sending = true;
-  updateInstruction();
-  const status = generation["generation-status"];
-  try {
-    const url = "/api/comfy/jobs/" + encodeURIComponent(currentJob.id);
-    const response = await fetch(url);
-    if (!response.ok) throw new Error("History unavailable");
-    const result = await response.json();
-    if (result.state === "pending") {
-      status.textContent = "ComfyUIの出力はまだありません。時間をおいて結果を確認してください。";
-      return;
-    }
-    if (result.state === "failed" || !result.images.length) {
-      currentJob = null;
-      status.textContent = "ComfyUIから画像が返りませんでした。実行履歴を確認してください。";
-      return;
-    }
-    const { id } = viewSlot(currentJob);
-    const files = await Promise.all(result.images.map(async (extension, i) => {
-      const image = await fetch(url + "/" + i);
-      if (!image.ok) throw new Error("Image unavailable");
-      return new File([await image.blob()], id + "-" + (i + 1) + "." + extension,
-        { type: image.headers.get("Content-Type") });
-    }));
-    ensureAngleSlot(currentJob);
-    addAssets(files);
-    currentJob = null;
-    status.textContent = "生成候補を " + files.length + " 枚追加しました。採用画像欄で選んでください。";
-  } catch {
-    status.textContent = "結果を読み取れませんでした。再送信せず、もう一度「結果を確認」を押してください。";
-  } finally {
-    sending = false;
-    updateInstruction();
-  }
-});
-
-if (!localServer) generation["comfy-hint"].textContent += " READMEの手順で起動してください。";
 updateInstruction();

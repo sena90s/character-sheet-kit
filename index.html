@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; img-src blob: data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; img-src blob: data:; base-uri 'none'; form-action 'none'">
   <title>Character Sheet Kit</title>
   <link rel="stylesheet" href="style.css">
   <script src="zip.js" defer></script>
@@ -51,19 +51,6 @@
         <button id="add-angle-slot" type="button">この構図の枠を追加</button>
       </div>
       <p class="hint">ChatGPTには参照画像を添付してから、コピーした指示を貼り付けます。</p>
-      <details>
-        <summary>ComfyUIに送る</summary>
-        <p class="hint" id="comfy-hint">連携には同梱のローカルサーバーと、参照画像に対応したAPI形式のワークフローが必要です。</p>
-        <div class="generation-fields">
-          <label>API形式のワークフロー<input id="workflow" type="file" accept=".json,application/json"></label>
-          <label>参照画像ノード ID<input id="image-node" type="text" inputmode="numeric" placeholder="例 10"></label>
-          <label>指示テキストノード ID<input id="text-node" type="text" inputmode="numeric" placeholder="例 12"></label>
-        </div>
-        <div class="actions">
-          <button id="comfy-send" type="button" disabled>画像と指示を送信</button>
-          <button id="comfy-check" type="button" disabled>結果を確認</button>
-        </div>
-      </details>
       <p id="generation-status" class="notice" role="status"></p>
     </section>
     <section class="panel" aria-labelledby="slots-heading">

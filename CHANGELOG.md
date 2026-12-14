@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added JPEG output for the CLI composite, including WebP input with silhouette bands.
+
 ## 0.1.0 · 2026-12-14
 
 This repository changed scope from a browser-based reference sheet organizer

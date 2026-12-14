@@ -105,7 +105,16 @@ python3 -m silhouette_light.cli apply character.png \
 - `--preset presets/default.json`: プリセット読込。
   `--save-preset out.json` で実効設定を保存できます。
 
-出力は背景合成済みPNGです。`--layers-dir` を付けると
+出力先を `result.jpg` または `result.jpeg` にすると、合成結果をJPEGで保存します。
+
+```bash
+silhouette-light apply character.webp --dark-opacity 0.5 --out result.jpg
+```
+
+JPEGでは残った透明部分を白で埋めます。透過や画素の保持にはPNGを使用してください。
+すでに背景が入ったWebPには `--mask mask.png` または `--auto-mask` を指定します。
+
+`--layers-dir` を付けると
 `character / outline / bright / dark / shadow / transparent / composite`
 の各レイヤーPNGも書き出します（`transparent` は透過PNG出力として使えます）。
 

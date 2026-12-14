@@ -5,6 +5,8 @@ import argparse
 import sys
 from pathlib import Path
 
+from PIL import Image
+
 from . import Settings, load_preset, render, save_preset
 
 
@@ -39,7 +41,7 @@ def build_parser() -> argparse.ArgumentParser:
     a.add_argument("--key", help="key colour to remove, e.g. white or #00ff00")
     a.add_argument("--preset", help="preset JSON to load")
     a.add_argument("--save-preset", help="write the effective preset JSON here")
-    a.add_argument("--out", required=True, help="output PNG path")
+    a.add_argument("--out", required=True, help="output image path (.png, .jpg or .jpeg)")
     a.add_argument("--layers-dir", help="also write each layer PNG here")
     a.add_argument("--light-angle", type=float,
                    help="degrees toward the light (-45 = upper right)")
@@ -111,12 +113,13 @@ def main(argv: list[str] | None = None) -> int:
             background = args.character
     layers = render(args.character, background=background,
                     settings=settings, mask=mask, key=args.key)
-    jobs = [(Path(args.out), layers["composite"])]
+    out = Path(args.out)
+    jpeg = out.suffix.lower() in {".jpg", ".jpeg"}
+    jobs = [(out, layers["composite"])]
     if args.layers_dir:
         jobs.extend((Path(args.layers_dir) / f"{name}.png", image)
                     for name, image in layers.items())
     if args.save_mask:
-        from PIL import Image
         if mask is None:
             print("--save-mask requires --auto-mask or --mask", file=sys.stderr)
             return 2
@@ -138,7 +141,13 @@ def main(argv: list[str] | None = None) -> int:
             path.parent.mkdir(parents=True, exist_ok=True)
         for path, image in jobs:
             with path.open("xb") as stream:
-                image.save(stream, format="PNG")
+                if path == out and jpeg:
+                    matte = Image.new("RGBA", image.size, "white")
+                    matte.alpha_composite(image)
+                    matte.convert("RGB").save(
+                        stream, format="JPEG", quality=95, subsampling=0)
+                else:
+                    image.save(stream, format="PNG")
         if args.save_preset:
             save_preset(settings, args.save_preset)
     except OSError as exc:

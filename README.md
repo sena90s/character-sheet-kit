@@ -26,6 +26,14 @@ silhouette-light apply examples/output/shape.png --background examples/output/gr
 
 Open `result.png` or use `layers/transparent.png` over a different background. The layer directory also contains character, outline, bright, dark, shadow and composite PNGs.
 
+### WebP to JPEG
+
+```sh
+silhouette-light apply character.webp --dark-opacity 0.5 --out result.jpg
+```
+
+The CLI composites the bands before encoding `.jpg` or `.jpeg` output. Remaining transparency is filled with white unless you provide an opaque background. Use PNG output to retain transparency and avoid JPEG compression. For an already flattened WebP, supply `--mask mask.png` or use the optional `--auto-mask` described below.
+
 ## Control the light
 
 Angles follow image coordinates. Right is 0°, down is 90° and the default −30° points up and right. Widths and distances scale with canvas width.

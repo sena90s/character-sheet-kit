@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 · Unreleased
+
+- Render moving light to transparent PNG frames from a still or aligned PNG sequence.
+- Add optional, manually masked cast shadows and a same-alpha neutral base for still character art.
+- Export a matte-backed H.264 preview with optional FFmpeg.
+
 ## 0.2.0 · 2026-12-14
 
 - Added JPEG output for the CLI composite, including WebP input with silhouette bands.

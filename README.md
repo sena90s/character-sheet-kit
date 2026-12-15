@@ -51,6 +51,21 @@ silhouette-light apply --help
 
 Use `--preset look.json` to reuse settings. Variable width emphasizes concavities and narrows tips. The adaptive dark band uses the dominant foreground color, which can itself be light.
 
+## Animate the light
+
+Use a transparent still or a directory of aligned, lexically sorted RGBA PNGs. A JSON timeline sets the light angles on zero-based frames. The engine follows the shortest turn and holds the first or last angle outside the keyed range. A still defaults to 48 frames. Use `--frames` to change it. With a PNG sequence, the source frame count determines the output.
+
+```sh
+python examples/animate_demo.py demo-input
+silhouette-light animate demo-input/character.png --timeline demo-input/light.json --out-dir demo-frames
+# Optional: add --preview demo.mp4 to a render with a fresh output directory.
+# MP4 previews use an opaque matte and require FFmpeg with libx264.
+```
+
+The timeline keys are `keyframes` (for example `[{"frame":0,"angle":-135},{"frame":47,"angle":45}]`), optional `easing` (`smooth` or `linear`) and optional `shadows`. A shadow entry uses `caster` and `receiver` grayscale image paths relative to the timeline, `distance` in pixels, optional `opacity` (0–1) and optional `blur` in pixels. White mask pixels participate and black pixels do not. For example, use fringe as a caster and the exposed forehead as a receiver. The engine shifts the caster away from the light and only darkens fully opaque character pixels inside the receiver. Separate layers can describe chin → neck or skirt hem → legs.
+
+Internal masks and `--neutral-base` are for **still artwork**. A neutral base is a separately prepared PNG with the same size and alpha as the original, but weaker direction-specific baked shadows. The engine does not remove baked shadows, estimate depth, or track masks on a moving character. Transparent PNG frames are the master output; use `--matte '#d0d1d9'` to choose a background for the optional MP4. Existing outputs are never overwritten.
+
 ## Python
 
 ```python

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import subprocess
 import sys
 from pathlib import Path
 
@@ -73,11 +74,34 @@ def build_parser() -> argparse.ArgumentParser:
     a.add_argument("--no-dark", action="store_true")
     a.add_argument("--shadow", action="store_true",
                    help="enable the soft floor-shadow silhouette")
+    m = sub.add_parser("animate", help="render a light timeline to transparent PNG frames")
+    m.add_argument("source", help="RGBA still or a directory of sorted PNG frames")
+    m.add_argument("--timeline", required=True, help="JSON light keyframes and optional cast masks")
+    m.add_argument("--out-dir", required=True, help="new directory for transparent PNG frames")
+    m.add_argument("--frames", type=int, help="number of frames for a still (default: 48)")
+    m.add_argument("--fps", type=int, default=24, help="MP4 frames per second")
+    m.add_argument("--preset", help="existing silhouette-light settings JSON")
+    m.add_argument("--neutral-base", help="prepared still with identical alpha but weaker baked shadows")
+    m.add_argument("--preview", help="optional H.264 MP4 with an opaque matte (FFmpeg required)")
+    m.add_argument("--matte", default="#d0d1d9", help="preview background color")
     return p
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.command == "animate":
+        from .animation import animate
+
+        try:
+            count = animate(
+                args.source, args.timeline, args.out_dir, frame_count=args.frames,
+                fps=args.fps, neutral=args.neutral_base, preview=args.preview,
+                matte=args.matte, settings=load_preset(args.preset) if args.preset else None)
+        except (ValueError, TypeError, OSError, subprocess.CalledProcessError) as exc:
+            print(f"Animation failed: {exc}", file=sys.stderr)
+            return 2
+        print(f"{count} frames: {args.out_dir}")
+        return 0
     settings = load_preset(args.preset) if args.preset else Settings()
     for name in ("light_angle", "bright_xy", "dark_xy",
                  "bright_offset_ratio", "dark_offset_ratio",

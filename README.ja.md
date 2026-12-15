@@ -39,6 +39,21 @@ silhouette-light apply examples/output/shape.png --background examples/output/gr
 `normal`（合成順どおり）/ `dark-on-top` / `bright-only` / `dark-only`
 から選べます。ぼかしは原則なしで、各帯に個別指定できます。
 
+## 光源を動かす
+
+透過の立ち絵1枚、または同じサイズの透過PNG連番に対応します。連番はファイル名順です。JSONに0始まりのフレーム番号と光源角度を書き、指定点の間を短い回転方向で補間します。立ち絵は既定で48フレーム、`--frames` で変更できます。
+
+```sh
+python examples/animate_demo.py demo-input
+silhouette-light animate demo-input/character.png --timeline demo-input/light.json --out-dir demo-frames
+# MP4も必要なら、新しい出力先で --preview demo.mp4 を追加します。
+# MP4には背景色が付き、libx264対応のFFmpegが必要です。
+```
+
+JSONでは `keyframes` に例として `[{"frame":0,"angle":-135},{"frame":47,"angle":45}]` を指定します。`easing` は `smooth`（既定）または `linear`。内側の影は任意で、`shadows` に影を落とす `caster`、受ける `receiver` のグレースケール画像（JSONからの相対パス）、ずらす `distance`（px）、必要に応じて `opacity`（0〜1）と `blur`（px）を指定します。マスクの白を有効、黒を無効として使います。前髪→額、あご→首、裾→脚などを別々に設定できます。光源と逆方向に影をずらし、受け側のマスク内かつ人物が不透明な画素だけを暗くします。
+
+内側の影と `--neutral-base` は**立ち絵1枚向け**です。方向性の強い影を弱めた下地は事前に別ファイルとして作り、元の立ち絵と同じサイズ・透明度にしてください。エンジンは描き込み影の自動除去・立体推定・マスク追跡はしません。透過の出力はPNG連番です。MP4の確認用背景色は `--matte '#d0d1d9'` などで変更できます。既存ファイルは上書きしません。
+
 ## 入力
 
 - 背景透過PNG / WebP（キー色未指定時はアルファを使用）

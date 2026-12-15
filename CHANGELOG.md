@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.3.0 · Unreleased
+## 0.4.0 · Unreleased
+
+- Added optional flat-floor projection for stills or aligned PNG sequences.
+- Floor shadows keep their contact row as the light turns, with independent
+  length keyframes, opacity and blur, plus a synthetic example.
+
+## 0.3.0 · 2026-12-15
 
 - Render moving light to transparent PNG frames from a still or aligned PNG sequence.
 - Add optional, manually masked cast shadows and a same-alpha neutral base for still character art.

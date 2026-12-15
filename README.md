@@ -66,6 +66,41 @@ The timeline keys are `keyframes` (for example `[{"frame":0,"angle":-135},{"fram
 
 Internal masks and `--neutral-base` are for **still artwork**. A neutral base is a separately prepared PNG with the same size and alpha as the original, but weaker direction-specific baked shadows. The engine does not remove baked shadows, estimate depth, or track masks on a moving character. Transparent PNG frames are the master output; use `--matte '#d0d1d9'` to choose a background for the optional MP4. Existing outputs are never overwritten.
 
+### Flat-floor projection
+
+For a foot-anchored shadow, add a `floor_shadow` object to the timeline. It is
+off when omitted and works with a transparent still or an aligned RGBA
+sequence. The shadow is projected opposite the light angle and composited
+behind the character and other effects. It replaces the older preset's
+shifted shadow when this option is present; it does not change `apply --shadow`.
+
+```json
+{
+  "keyframes": [{"frame": 0, "angle": -145}, {"frame": 20, "angle": -35}],
+  "floor_shadow": {
+    "length_keyframes": [{"frame": 0, "length": 0.30}, {"frame": 47, "length": 0.80}],
+    "opacity": 0.36,
+    "blur": 2
+  }
+}
+```
+
+Use fixed `length` (default 0.45) **or** `length_keyframes` to animate it
+separately from the light direction. Length is measured in character heights
+(0–3, with 0 hiding the shadow); depth is foreshortened in the image.
+`opacity` is 0–1 (default 0.27), and `blur` is 0–50 px (default 2).
+The default contact row is the bottom of each frame's visible character;
+for a stable baseline, set `contact_y` to a zero-based row inside the canvas.
+Keep room around the figure: shadows do not extend the output canvas.
+
+```sh
+python examples/floor_demo.py floor-input
+silhouette-light animate floor-input/character.png --timeline floor-input/floor.json --preset floor-input/floor-only.json --out-dir floor-frames
+```
+
+This is a flat-plane effect on prepared transparent art, not video
+segmentation, old-shadow removal, or projection onto stairs, walls or objects.
+
 ## Python
 
 ```python

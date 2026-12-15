@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "silhouette-light-engine"
-version = "0.3.0"
+version = "0.4.0"
 description = "Light-linked bright/dark silhouette bands by compositing"
 requires-python = ">=3.10"
 dependencies = ["Pillow>=10.1", "numpy"]

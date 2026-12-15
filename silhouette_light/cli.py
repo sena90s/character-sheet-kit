@@ -76,7 +76,7 @@ def build_parser() -> argparse.ArgumentParser:
                    help="enable the soft floor-shadow silhouette")
     m = sub.add_parser("animate", help="render a light timeline to transparent PNG frames")
     m.add_argument("source", help="RGBA still or a directory of sorted PNG frames")
-    m.add_argument("--timeline", required=True, help="JSON light keyframes and optional cast masks")
+    m.add_argument("--timeline", required=True, help="JSON light keyframes, optional cast masks and floor projection")
     m.add_argument("--out-dir", required=True, help="new directory for transparent PNG frames")
     m.add_argument("--frames", type=int, help="number of frames for a still (default: 48)")
     m.add_argument("--fps", type=int, default=24, help="MP4 frames per second")

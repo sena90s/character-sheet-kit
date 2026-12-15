@@ -14,6 +14,7 @@ import numpy as np
 from PIL import Image, ImageColor, ImageFilter
 
 from . import Settings, render
+from .floor import checked_number, project_floor_shadow
 
 
 def angles(keyframes, count, ease=True):
@@ -97,10 +98,48 @@ def _files(path):
     return sorted(q for q in path.iterdir() if q.is_file() and q.suffix.lower() == ".png")
 
 
+def _floor_spec(floor, count, ease):
+    keys = {"length", "length_keyframes", "opacity", "blur", "contact_y"}
+    if not isinstance(floor, dict) or set(floor) - keys:
+        raise ValueError("floor_shadow accepts length, length_keyframes, opacity, blur and contact_y")
+    if "length_keyframes" in floor and "length" in floor:
+        raise ValueError("use either floor shadow length or length_keyframes")
+    options = {name: checked_number(floor.get(name, default), name, limit)
+               for name, default, limit in (("opacity", .27, 1), ("blur", 2.0, 50))}
+    if "contact_y" in floor:
+        row = floor["contact_y"]
+        if type(row) is not int or row < 0:
+            raise ValueError("floor shadow contact_y must be a nonnegative integer row")
+        options["contact_y"] = row
+    if "length_keyframes" not in floor:
+        lengths = [checked_number(floor.get("length", .45), "length", 3)] * count
+        return options, lengths
+    frames = floor["length_keyframes"]
+    if (not isinstance(frames, list) or not frames
+            or any(not isinstance(k, dict) or set(k) != {"frame", "length"} for k in frames)):
+        raise ValueError("floor shadow length_keyframes must contain {frame, length} objects")
+    times = [k["frame"] for k in frames]
+    if (any(type(t) is not int or not 0 <= t < count for t in times)
+            or times != sorted(set(times))):
+        raise ValueError("floor shadow keyframes need increasing frame numbers within the timeline")
+    values = [checked_number(k["length"], "length", 3) for k in frames]
+    lengths = []
+    for frame in range(count):
+        i = bisect_right(times, frame)
+        if i == 0 or i == len(times):
+            lengths.append(values[0 if i == 0 else -1])
+        else:
+            u = (frame - times[i - 1]) / (times[i] - times[i - 1])
+            if ease:
+                u = (1 - math.cos(math.pi * u)) / 2
+            lengths.append(values[i - 1] + u * (values[i] - values[i - 1]))
+    return options, lengths
+
+
 def _spec(path, count):
     data = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(data, dict) or set(data) - {"keyframes", "shadows", "easing"}:
-        raise ValueError("timeline accepts keyframes, shadows, and easing")
+    if not isinstance(data, dict) or set(data) - {"keyframes", "shadows", "easing", "floor_shadow"}:
+        raise ValueError("timeline accepts keyframes, shadows, easing and floor_shadow")
     easing = data.get("easing", "smooth")
     if easing not in ("smooth", "linear"):
         raise ValueError("easing must be smooth or linear")
@@ -117,7 +156,9 @@ def _spec(path, count):
                 or set(s) - {"caster", "receiver", "distance", "opacity", "blur"}
                 or not all(isinstance(s[k], str) and s[k] for k in ("caster", "receiver"))):
             raise ValueError("each shadow needs caster, receiver and distance")
-    return a, shadows
+    floor = _floor_spec(data["floor_shadow"], count, easing == "smooth") \
+        if "floor_shadow" in data else None
+    return a, shadows, floor
 
 
 def animate(source, timeline, frames_dir, *, frame_count=None, fps=24,
@@ -127,7 +168,7 @@ def animate(source, timeline, frames_dir, *, frame_count=None, fps=24,
     if source.is_dir() and frame_count is not None and frame_count != len(inputs):
         raise ValueError("--frames does not match the number of input PNGs")
     count = (frame_count if frame_count is not None else 48) if not source.is_dir() else len(inputs)
-    a, shadows = _spec(timeline, count)
+    a, shadows, floor = _spec(timeline, count)
     if type(fps) is not int or not 1 <= fps <= 120:
         raise ValueError("fps must be 1..120")
     settings = settings or Settings()
@@ -137,6 +178,11 @@ def animate(source, timeline, frames_dir, *, frame_count=None, fps=24,
     if len(inputs) > 1 and (shadows or neutral is not None):
         raise ValueError("internal masks and neutral base currently require a still character")
     first = _load(inputs[0], "RGBA")
+    if floor is not None:
+        if floor[0].get("contact_y", 0) >= first.height:
+            raise ValueError("floor shadow contact_y must be a row within the input")
+        # Do not double up with the older offset-silhouette effect.
+        settings = replace(settings, shadow_enabled=False)
     for path in inputs[1:]:
         with Image.open(path) as frame:
             if frame.size != first.size:
@@ -170,7 +216,14 @@ def animate(source, timeline, frames_dir, *, frame_count=None, fps=24,
         for i, angle in enumerate(a):
             frame = first if i == 0 or len(inputs) == 1 else _load(inputs[i], "RGBA")
             body = shaded if i == 0 else shade_character(frame, angle, layers)
-            rgba = render(body, settings=replace(settings, light_angle=angle))["transparent"]
+            rendered = render(body, settings=replace(settings, light_angle=angle))
+            rgba = rendered["transparent"]
+            if floor is not None:
+                options, lengths = floor
+                projected = project_floor_shadow(frame.getchannel("A"), angle,
+                                                 length=lengths[i], **options)
+                projected.alpha_composite(rgba)
+                rgba = projected
             name = f"{i:05d}.png"
             with (frames_dir / name).open("xb") as f:
                 rgba.save(f, "PNG")

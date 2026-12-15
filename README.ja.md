@@ -54,6 +54,39 @@ JSONでは `keyframes` に例として `[{"frame":0,"angle":-135},{"frame":47,"a
 
 内側の影と `--neutral-base` は**立ち絵1枚向け**です。方向性の強い影を弱めた下地は事前に別ファイルとして作り、元の立ち絵と同じサイズ・透明度にしてください。エンジンは描き込み影の自動除去・立体推定・マスク追跡はしません。透過の出力はPNG連番です。MP4の確認用背景色は `--matte '#d0d1d9'` などで変更できます。既存ファイルは上書きしません。
 
+### 足元から伸びる床影
+
+タイムラインに `floor_shadow` を加えると、透過の立ち絵やPNG連番から
+光源と反対方向へ、足元を起点に影を伸ばせます。省略時は無効です。
+影は人物や輪郭の演出より下に重ね、プリセットの簡易床影とは二重に描きません。
+`apply --shadow` は従来の動作のままです。
+
+```json
+{
+  "keyframes": [{"frame": 0, "angle": -145}, {"frame": 20, "angle": -35}],
+  "floor_shadow": {
+    "length_keyframes": [{"frame": 0, "length": 0.30}, {"frame": 47, "length": 0.80}],
+    "opacity": 0.36,
+    "blur": 2
+  }
+}
+```
+
+光の向きとは別に、固定の `length`（既定0.45）か
+`length_keyframes` のどちらかで長さを指定します。人物の高さを1とする
+0〜3の比率で、0は非表示です。画面上の奥行き方向は短めになります。
+`opacity` は0〜1（既定0.27）、`blur` は0〜50px（既定2）。
+既定では各コマの人物の下端を起点にします。高さを固定したい場合は
+`contact_y` に画像内の0始まりの行を指定してください。画像の外の影は切れます。
+
+```sh
+python examples/floor_demo.py floor-input
+silhouette-light animate floor-input/character.png --timeline floor-input/floor.json --preset floor-input/floor-only.json --out-dir floor-frames
+```
+
+透過素材に対する平らな床の投影です。動画からの人物抽出・元の影の消去・階段や
+壁、家具への投影は含みません。
+
 ## 入力
 
 - 背景透過PNG / WebP（キー色未指定時はアルファを使用）
